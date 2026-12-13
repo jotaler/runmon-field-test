@@ -97,15 +97,27 @@ function course(id){
 }
 function geoErr(e){ return e.code===1 ? '위치 권한이 꺼져 있어요. 브라우저 설정에서 위치를 허용해 주세요. (Claude 안에서 열면 위치가 막혀 있어 가상 달리기만 돼요.)' : '위치를 찾는 중이에요. 하늘이 트인 곳에서 잠시 기다려 주세요.'; }
 
+const TILES=[ // 앞의 것이 안 뜨면 다음으로 바꾼다
+  {u:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',o:{subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}},
+  {u:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',o:{attribution:'© OpenStreetMap'},dim:true}];
+let tileIx=+(sessionStorage.getItem('rm-tile')||0);
+function addTiles(m, box){
+  const t=TILES[Math.min(tileIx,TILES.length-1)]; let bad=0, good=0;
+  const layer=L.tileLayer(t.u,Object.assign({maxZoom:19},t.o)).addTo(m);
+  box.classList.toggle('dim',!!t.dim);
+  layer.on('tileload',()=>good++);
+  layer.on('tileerror',()=>{ if(++bad>=3 && !good && tileIx<TILES.length-1){ tileIx++; try{ sessionStorage.setItem('rm-tile',tileIx); }catch(e){} m.removeLayer(layer); addTiles(m,box); } });
+}
 function drawMap(el, path, run){
   const box=document.getElementById(el); if(!box) return null;
   if(maps[el]){ maps[el].remove(); delete maps[el]; }
   if(!window.L){ box.innerHTML=shapeSVG(path); return null; }
   const m=L.map(box,{zoomControl:false,attributionControl:true}); maps[el]=m;
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(m);
+  addTiles(m, box);
   const line=L.polyline(path,{color:'#FB923C',weight:5,opacity:.9}).addTo(m);
   L.circleMarker(path[0],{radius:8,color:'#07050F',weight:3,fillColor:'#4ADE80',fillOpacity:1}).addTo(m).bindTooltip('출발·도착');
   m.fitBounds(line.getBounds(),{padding:[20,20]});
+  setTimeout(()=>{ m.invalidateSize(); m.fitBounds(line.getBounds(),{padding:[20,20]}); },250);
   return m;
 }
 
