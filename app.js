@@ -82,7 +82,7 @@ function course(id){
   <button class="btn" data-start="seoul">서울 코스 달리기 시작</button>
   <h2>서울이 아니라면</h2>
   <div class="card"><b>내 동네 테스트</b><p class="mut">코스 모양을 지금 위치로 옮기고 줄여요. 도로와 맞지 않으니 지도의 선을 대략 따라 달리면 되고, 판정은 조금 느슨해요.</p>
-  <label class="mut" for="lkm">거리 <b id="lkmv">1.5</b>km</label><input id="lkm" type="range" min="0.6" max="3" step="0.1" value="1.5">
+  <label class="mut" for="lkm">거리 <b id="lkmv">1.0</b>km</label><input id="lkm" type="range" min="0.6" max="3" step="0.1" value="1">
   <button class="btn g" data-start="local">내 위치에서 테스트 시작</button></div>
   <div class="card"><b>가상 달리기</b><p class="mut">GPS 없이 코스를 빠르게 재생해 완주 판정과 보상을 확인해요. 기록에는 '가상'으로 남아요.</p>
   <label class="mut" for="spd">재생 속도 <b id="spdv">30</b>배</label><input id="spd" type="range" min="5" max="120" step="5" value="30">
