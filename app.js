@@ -66,7 +66,7 @@ function home(){
   $('#home').innerHTML = `<h1>런몬 필드 테스트</h1><p class="mut">서울 대표 코스 10개 · 모은 몬스터 ${got}/10</p>
   <div class="card"><div class="row"><div class="sp"><b>이번 주 달리기 ${ws.n}/3</b><br><span class="mut">주 3회를 채우면 연속 기록이 이어져요 · 연속 ${ws.streak}주</span></div><span class="tag hot">출몰 ×2</span></div>
   <p class="mut">이번 주 출몰 지역: ${hz.map(i=>esc(C.find(c=>c.id===i).area)).join(', ')} (경험치 2배)</p></div>
-  ${C.map((c,i)=>{ const m=S.mons[c.id]; return `${c.rf&&!(C[i-1]||{}).rf?'<h2>새 방식 시안 · 길이 먼저, 몬스터는 그 모양으로</h2>':''}<button class="cl" data-c="${c.id}"><div class="thumb">${m?`<img class="px${m.shiny?' shiny':''}" alt="" src="${sprite(c,stageOf(m))}">`:shapeSVG(c.path,'#3B3370',5)+'<span class="q">?</span>'}</div>
+  ${C.map((c,i)=>{ const m=S.mons[c.id]; return `${c.gp&&!(C[i-1]||{}).gp?'<h2>격자 도트 시안 · 블록 한 칸이 도트 한 칸</h2>':''}${c.rf&&!c.gp&&!(C[i-1]||{}).rf?'<h2>새 방식 시안 · 길이 먼저, 몬스터는 그 모양으로</h2>':''}<button class="cl" data-c="${c.id}"><div class="thumb">${m?`<img class="px${m.shiny?' shiny':''}" alt="" src="${sprite(c,stageOf(m))}">`:shapeSVG(c.path,'#3B3370',5)+'<span class="q">?</span>'}</div>
     <div><b>${esc(c.name)}</b><span class="mut">${esc(c.gu)} · ${c.km}km · ${esc(c.diff)}</span><br>${hz.includes(c.id)?'<span class="tag hot">출몰</span>':''}${m?`<span class="tag ok">Lv.${levelOf(m.exp)} · ${m.comp}회</span>`:'<span class="tag">미획득</span>'}</div><span class="mut">›</span></button>`; }).join('')}`;
 }
 
@@ -344,5 +344,6 @@ document.addEventListener('click',e=>{
 window.addEventListener('beforeunload',e=>{ if(R&&!R.done){ e.preventDefault(); e.returnValue=''; } });
 
 window.__runmon={get run(){return R;}};
-Promise.all([fetch('courses.json').then(r=>r.json()), fetch('routefirst.json').then(r=>r.ok?r.json():[]).catch(()=>[])]).then(([d,rf])=>{ rf.forEach(x=>x.rf=true); C=d.concat(rf); home(); }).catch(()=>{ $('#home').innerHTML='<h1>런몬 필드 테스트</h1><p>코스 데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'; });
+const J=u=>fetch(u).then(r=>r.ok?r.json():[]).catch(()=>[]);
+Promise.all([fetch('courses.json').then(r=>r.json()), J('routefirst.json'), J('gridpix.json')]).then(([d,rf,gp])=>{ rf.forEach(x=>x.rf=true); gp.forEach(x=>{x.rf=true;x.gp=true;}); C=gp.concat(d,rf); home(); }).catch(()=>{ $('#home').innerHTML='<h1>런몬 필드 테스트</h1><p>코스 데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 }
