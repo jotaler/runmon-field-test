@@ -98,15 +98,16 @@ function course(id){
 function geoErr(e){ return e.code===1 ? '위치 권한이 꺼져 있어요. 브라우저 설정에서 위치를 허용해 주세요. (Claude 안에서 열면 위치가 막혀 있어 가상 달리기만 돼요.)' : '위치를 찾는 중이에요. 하늘이 트인 곳에서 잠시 기다려 주세요.'; }
 
 const TILES=[ // 앞의 것이 안 뜨면 다음으로 바꾼다
-  {u:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',o:{subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}},
-  {u:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',o:{attribution:'© OpenStreetMap'},dim:true}];
-let tileIx=+(sessionStorage.getItem('rm-tile')||0);
+  {u:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',o:{attribution:'© OpenStreetMap'},dim:true},
+  {u:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',o:{subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}}];
+let tileIx=0;
 function addTiles(m, box){
   const t=TILES[Math.min(tileIx,TILES.length-1)]; let bad=0, good=0;
   const layer=L.tileLayer(t.u,Object.assign({maxZoom:19},t.o)).addTo(m);
   box.classList.toggle('dim',!!t.dim);
-  layer.on('tileload',()=>good++);
-  layer.on('tileerror',()=>{ if(++bad>=3 && !good && tileIx<TILES.length-1){ tileIx++; try{ sessionStorage.setItem('rm-tile',tileIx); }catch(e){} m.removeLayer(layer); addTiles(m,box); } });
+  layer.on('tileload',()=>{ good++; const n=box.querySelector('.tnote'); n&&n.remove(); });
+  setTimeout(()=>{ if(!good && !box.querySelector('.tnote') && document.body.contains(box)){ const n=document.createElement('div'); n.className='tnote'; n.textContent='배경 지도를 불러오지 못했어요. VPN이나 광고 차단을 끄고 새로고침해 보세요. 코스 선과 GPS 기록은 그대로 동작해요.'; box.appendChild(n); } },7000);
+  layer.on('tileerror',()=>{ if(++bad>=3 && !good && tileIx<TILES.length-1){ tileIx++; m.removeLayer(layer); addTiles(m,box); } });
 }
 function drawMap(el, path, run){
   const box=document.getElementById(el); if(!box) return null;

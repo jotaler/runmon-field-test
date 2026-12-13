@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#120E24">
 <title>런몬 필드 테스트</title>
 <meta name="claude:search" content="서울 동물 모양 달리기 코스 10개를 휴대폰 GPS로 실제로 달려 보는 런몬 현장 테스트 웹앱. 코스를 골라 달리면 체크포인트 통과와 완주를 판정하고 도트 몬스터를 획득하고 레벨업, 진화, 기록, 공유 카드를 만든다. 밤하늘 색의 픽셀아트 화면이며 가상 달리기로도 시험할 수 있다.">
-<link rel="stylesheet" href="lib/leaflet.css?v=2">
+<link rel="stylesheet" href="lib/leaflet.css?v=3">
 <style>
 @font-face{font-family:Galmuri11;src:url(fonts/Galmuri11.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Galmuri11;font-weight:700;src:url(fonts/Galmuri11-Bold.woff2) format("woff2");font-display:swap}
@@ -43,6 +43,7 @@ p{margin:6px 0}
 .map{height:300px;border:2px solid var(--line);background:#0B0820;margin:10px 0}
 #run .map{height:42vh;min-height:240px}
 .map.dim .leaflet-tile-pane{filter:invert(1) hue-rotate(200deg) brightness(.85) contrast(.9) saturate(.6)}
+.tnote{position:absolute;left:8px;right:8px;top:8px;z-index:500;background:#07050Fdd;color:#F5F3FF;padding:8px;font-size:12px;border:1px solid #3B3370}
 .leaflet-container{background:#0B0820;font:12px Galmuri11,sans-serif}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .stats div{background:var(--card);border:2px solid var(--line);padding:8px 4px}
@@ -100,6 +101,6 @@ a{color:var(--gold)}
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="lib/leaflet.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
