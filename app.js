@@ -81,7 +81,7 @@ function course(id){
   <p id="toStart" class="mut">출발점까지 거리를 확인하는 중…</p>
   <button class="btn" data-start="seoul">서울 코스 달리기 시작</button>
   <h2>서울이 아니라면</h2>
-  <div class="card"><b>내 동네 테스트</b><p class="mut">코스 모양을 지금 위치로 옮기고 줄여요. 도로와 맞지 않으니 지도의 선을 대략 따라 달리면 되고, 판정은 조금 느슨해요.</p>
+  <div class="card"><b>내 동네 테스트</b><p class="mut">코스 모양을 지금 위치로 옮기고 줄인 뒤, 동네 인도·골목·공원길에 맞춰요. 모양은 조금 달라질 수 있고 판정은 조금 느슨해요.</p>
   <label class="mut" for="lkm">거리 <b id="lkmv">1.0</b>km</label><input id="lkm" type="range" min="0.6" max="3" step="0.1" value="1">
   <button class="btn g" data-start="local">내 위치에서 테스트 시작</button></div>
   <div class="card"><b>가상 달리기</b><p class="mut">GPS 없이 코스를 빠르게 재생해 완주 판정과 보상을 확인해요. 기록에는 '가상'으로 남아요.</p>
@@ -123,9 +123,20 @@ function drawMap(el, path, run){
 }
 
 // ----- 달리기 -----
-function start(mode){
+async function snapFoot(path){ // 옮긴 모양을 보행 경로(인도·골목·공원길)에 맞춘다. 실패하면 null
+  const g=build(path), U=unproj(path[0]), n=Math.min(14,Math.max(8,Math.round(g.L/120)));
+  const wps=[path[0]]; for(let k=1;k<n;k++) wps.push(U(at(g.xy,g.cum,g.L*k/n))); wps.push(path[0]);
+  const url='https://routing.openstreetmap.de/routed-foot/route/v1/driving/'+wps.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join(';')+'?overview=full&geometries=geojson&continue_straight=false';
+  const ac=new AbortController(), to=setTimeout(()=>ac.abort(),9000);
+  try{ const r=await fetch(url,{signal:ac.signal}); const j=await r.json(); clearTimeout(to); if(j.code!=='Ok'||!j.routes[0]) return null;
+    const out=j.routes[0].geometry.coordinates.map(q=>[q[1],q[0]]); const L=build(out).L; if(L>g.L*1.8) return null; return out; }
+  catch(e){ clearTimeout(to); return null; }
+}
+async function start(mode){
   const c=course.cur; let path=c.path;
-  if(mode==='local'){ if(!here){ toast('아직 내 위치를 못 찾았어요. 잠시 후 다시 눌러 주세요.'); return; } path=localPath(c,here,+$('#lkm').value); }
+  if(mode==='local'){ if(!here){ toast('아직 내 위치를 못 찾았어요. 잠시 후 다시 눌러 주세요.'); return; }
+    path=localPath(c,here,+$('#lkm').value); toast('코스를 동네 보행로에 맞추는 중이에요…');
+    const sn=await snapFoot(path); if(sn){ path=sn; toast('보행로에 맞춘 코스예요 · '+(build(sn).L/1000).toFixed(1)+'km'); } else toast('보행로에 맞추지 못해 모양 그대로 보여 줘요. 길을 따라 대략 달려 주세요.'); }
   if(mode==='seoul' && here && hav(here,c.path[0])>80 && !confirm2()) return;
   const g=build(path);
   R={c,mode,path,g,t0:null,last:null,dist:0,pts:[],passed:new Set(),kmSaid:0,seg:{},mission:null,items:[],acc:null,off:0,done:false,
