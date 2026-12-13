@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120E24">
+<title>런몬 필드 테스트</title>
+<meta name="claude:search" content="서울 동물 모양 달리기 코스 10개를 휴대폰 GPS로 실제로 달려 보는 런몬 현장 테스트 웹앱. 코스를 골라 달리면 체크포인트 통과와 완주를 판정하고 도트 몬스터를 획득하고 레벨업, 진화, 기록, 공유 카드를 만든다. 밤하늘 색의 픽셀아트 화면이며 가상 달리기로도 시험할 수 있다.">
+<link rel="stylesheet" href="lib/leaflet.css">
+<style>
+@font-face{font-family:Galmuri11;src:url(fonts/Galmuri11.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Galmuri11;font-weight:700;src:url(fonts/Galmuri11-Bold.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--bg:#120E24;--bg2:#1E1840;--card:#251F4D;--line:#3B3370;--ink:#F5F3FF;--mut:#B6AED8;--pri:#FB923C;--acc:#4ADE80;--gold:#FACC15;--dan:#F87171;--px:#07050F}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Galmuri11,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img.px,canvas.px{image-rendering:pixelated}
+#app{max-width:560px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 84px)}
+h1{font-size:26px;line-height:1.1;margin:6px 0 2px;font-weight:700}
+h2{font-size:19px;margin:18px 0 8px;font-weight:700}
+p{margin:6px 0}
+.mut{color:var(--mut);font-size:13px}
+.row{display:flex;gap:10px;align-items:center}
+.sp{flex:1}
+.btn{display:block;width:100%;min-height:52px;padding:12px 16px;background:var(--pri);color:#1B0F02;font-weight:700;font-size:17px;box-shadow:0 4px 0 #9A3412;border-radius:2px;text-align:center}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #9A3412}
+.btn.g{background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--px);border:2px solid var(--line)}
+.btn.r{background:var(--dan);box-shadow:0 4px 0 #7F1D1D}
+.btn.s{min-height:44px;font-size:15px;padding:8px 12px}
+.btn:disabled{opacity:.45}
+.bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.card{background:var(--card);border:2px solid var(--line);padding:12px;margin:10px 0;box-shadow:0 4px 0 var(--px)}
+.cl{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);padding:10px;margin:8px 0;box-shadow:0 3px 0 var(--px)}
+.cl b{display:block;font-size:16px}
+.thumb{width:72px;height:72px;background:var(--bg2);display:grid;place-items:center;position:relative}
+.thumb img{width:56px;height:56px}
+.thumb .q{position:absolute;inset:0;display:grid;place-items:center;font-size:28px;color:var(--line)}
+.tag{display:inline-block;font-size:12px;padding:1px 6px;border:1px solid var(--line);margin-right:4px;color:var(--mut)}
+.tag.hot{border-color:var(--pri);color:var(--pri)}
+.tag.ok{border-color:var(--acc);color:var(--acc)}
+.map{height:300px;border:2px solid var(--line);background:#0B0820;margin:10px 0}
+#run .map{height:42vh;min-height:240px}
+.leaflet-container{background:#0B0820;font:12px Galmuri11,sans-serif}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats div{background:var(--card);border:2px solid var(--line);padding:8px 4px}
+.stats b{display:block;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--mut)}
+.prog{height:14px;background:var(--px);border:2px solid var(--line);margin:10px 0 4px;position:relative}
+.prog i{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,var(--acc) 0 8px,#22C55E 8px 10px)}
+.warn{background:#7F1D1D;color:#FEE2E2;padding:8px 10px;margin:8px 0;border:2px solid var(--dan);display:none}
+.warn.on{display:block}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);background:var(--gold);color:#1C1300;padding:10px 14px;font-weight:700;border:2px solid var(--px);box-shadow:0 4px 0 var(--px);z-index:2000;max-width:92vw;text-align:center;transition:opacity .3s;opacity:0;pointer-events:none}
+.toast.on{opacity:1}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--px);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:1000}
+nav button{min-height:58px;color:var(--mut);font-size:14px}
+nav button[aria-current=true]{color:var(--gold)}
+.hide{display:none!important}
+.mon{display:grid;place-items:center;padding:14px;background:radial-gradient(circle at 50% 60%,#3B2F7A 0,var(--bg2) 70%);border:2px solid var(--line);position:relative;min-height:190px}
+.mon img{width:150px;height:150px}
+.mon.st2 img{width:170px;height:170px;filter:drop-shadow(0 0 10px #A78BFA)}
+.mon.st3 img{width:190px;height:190px;filter:drop-shadow(0 0 14px var(--gold))}
+.shiny{filter:hue-rotate(150deg) saturate(1.5)!important}
+.mon.st2 img.shiny{filter:hue-rotate(150deg) saturate(1.5) drop-shadow(0 0 10px #A78BFA)!important}
+.mon.st3 img.shiny{filter:hue-rotate(150deg) saturate(1.5) drop-shadow(0 0 14px var(--gold))!important}
+@keyframes pop{0%{transform:scale(.2) rotate(-20deg);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.pop{animation:pop .7s steps(7) both}
+.dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.dex .card{margin:0;text-align:center}
+.dex img{width:84px;height:84px}
+.lv{height:8px;background:var(--px);border:1px solid var(--line);margin-top:6px}
+.lv i{display:block;height:100%;background:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mut);font-weight:400}
+textarea{width:100%;min-height:90px;background:var(--px);border:2px solid var(--line);padding:8px;font-size:12px}
+label.sw{display:flex;gap:10px;align-items:center;min-height:44px}
+input[type=range]{width:100%;accent-color:var(--pri)}
+.cardimg{width:100%;border:2px solid var(--line);margin-top:10px}
+a{color:var(--gold)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="home"></section>
+  <section id="course" class="hide"></section>
+  <section id="run" class="hide"></section>
+  <section id="result" class="hide"></section>
+  <section id="dex" class="hide"></section>
+  <section id="log" class="hide"></section>
+</div>
+<nav id="nav">
+  <button data-go="home" aria-current="true">코스</button>
+  <button data-go="dex">도감</button>
+  <button data-go="log">기록</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="lib/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
