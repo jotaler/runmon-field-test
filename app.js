@@ -66,7 +66,7 @@ function home(){
   $('#home').innerHTML = `<h1>런몬 필드 테스트</h1><p class="mut">서울 대표 코스 10개 · 모은 몬스터 ${got}/10</p>
   <div class="card"><div class="row"><div class="sp"><b>이번 주 달리기 ${ws.n}/3</b><br><span class="mut">주 3회를 채우면 연속 기록이 이어져요 · 연속 ${ws.streak}주</span></div><span class="tag hot">출몰 ×2</span></div>
   <p class="mut">이번 주 출몰 지역: ${hz.map(i=>esc(C.find(c=>c.id===i).area)).join(', ')} (경험치 2배)</p></div>
-  ${C.map(c=>{ const m=S.mons[c.id]; return `<button class="cl" data-c="${c.id}"><div class="thumb">${m?`<img class="px${m.shiny?' shiny':''}" alt="" src="${sprite(c,stageOf(m))}">`:shapeSVG(c.path,'#3B3370',5)+'<span class="q">?</span>'}</div>
+  ${C.map((c,i)=>{ const m=S.mons[c.id]; return `${c.rf&&!(C[i-1]||{}).rf?'<h2>새 방식 시안 · 길이 먼저, 몬스터는 그 모양으로</h2>':''}<button class="cl" data-c="${c.id}"><div class="thumb">${m?`<img class="px${m.shiny?' shiny':''}" alt="" src="${sprite(c,stageOf(m))}">`:shapeSVG(c.path,'#3B3370',5)+'<span class="q">?</span>'}</div>
     <div><b>${esc(c.name)}</b><span class="mut">${esc(c.gu)} · ${c.km}km · ${esc(c.diff)}</span><br>${hz.includes(c.id)?'<span class="tag hot">출몰</span>':''}${m?`<span class="tag ok">Lv.${levelOf(m.exp)} · ${m.comp}회</span>`:'<span class="tag">미획득</span>'}</div><span class="mut">›</span></button>`; }).join('')}`;
 }
 
@@ -78,6 +78,8 @@ function course(id){
   <div class="map" id="mapC"></div>
   <div class="card"><div class="row"><img class="px${m&&m.shiny?' shiny':''}" style="width:64px;height:64px;${m?'':'filter:brightness(0)'}" alt="" src="${sprite(c,stageOf(m))}"><div class="sp"><b>${m?esc(monName(c,m)):'??? (완주하면 획득)'}</b><br><span class="mut">${m?`Lv.${levelOf(m.exp)} · 완주 ${m.comp}회 · 최고 ${fmtT(m.best)}`:'3회 완주하면 성장, 10회면 완전체로 진화해요'}</span></div></div>
   <p class="mut">코스 아이템: ${c.items.map(esc).join(', ')} (완주하면 받아요)</p></div>
+  ${c.pen?'<p class="mut">주황 실선은 그림이 남는 구간, 점선은 이동만 하는 구간이에요. 노란 점은 별자리 별이에요.</p>':''}
+  <button class="btn g s" id="pv">완주 연출 미리 보기</button><div id="pvOut"></div>
   <p id="toStart" class="mut">출발점까지 거리를 확인하는 중…</p>
   <button class="btn" data-start="seoul">서울 코스 달리기 시작</button>
   <h2>서울이 아니라면</h2>
@@ -88,7 +90,8 @@ function course(id){
   <label class="mut" for="spd">재생 속도 <b id="spdv">30</b>배</label><input id="spd" type="range" min="5" max="120" step="5" value="30">
   <button class="btn g" data-start="sim">가상 달리기 시작</button></div>`;
   show('course');
-  drawMap('mapC', c.path, null);
+  drawMap('mapC', c.path, null, c);
+  $('#pv').onclick = () => { $('#pvOut').innerHTML='<div class="card" id="artBox"></div>'; artShow($('#artBox'), c, S.mons[c.id]); };
   $('#lkm').oninput = e => $('#lkmv').textContent = e.target.value;
   $('#spd').oninput = e => $('#spdv').textContent = e.target.value;
   const upd = () => { if(!here) return; const d=hav(here,c.path[0]); $('#toStart') && ($('#toStart').textContent = d<1000?`출발점까지 ${Math.round(d)}m`:`출발점까지 ${(d/1000).toFixed(1)}km · 서울 코스는 출발점 근처(80m 안)에서 시작해야 해요`); };
@@ -109,13 +112,17 @@ function addTiles(m, box){
   setTimeout(()=>{ if(!good && !box.querySelector('.tnote') && document.body.contains(box)){ const n=document.createElement('div'); n.className='tnote'; n.textContent='배경 지도를 불러오지 못했어요. VPN이나 광고 차단을 끄고 새로고침해 보세요. 코스 선과 GPS 기록은 그대로 동작해요.'; box.appendChild(n); } },7000);
   layer.on('tileerror',()=>{ if(++bad>=3 && !good && tileIx<TILES.length-1){ tileIx++; m.removeLayer(layer); addTiles(m,box); } });
 }
-function drawMap(el, path, run){
+function drawMap(el, path, run, c){
   const box=document.getElementById(el); if(!box) return null;
   if(maps[el]){ maps[el].remove(); delete maps[el]; }
   if(!window.L){ box.innerHTML=shapeSVG(path); return null; }
   const m=L.map(box,{zoomControl:false,attributionControl:true}); maps[el]=m;
   addTiles(m, box);
-  const line=L.polyline(path,{color:'#FB923C',weight:5,opacity:.9}).addTo(m);
+  const pen=c&&c.pen&&c.pen.length===path.length-1?c.pen:null;
+  const line=L.polyline(path,{opacity:0}).addTo(m);
+  if(pen){ let st=0; for(let i=1;i<=pen.length;i++){ if(i===pen.length||pen[i]!==pen[st]){ const seg=path.slice(st,i+1); L.polyline(seg,pen[st]?{color:'#FB923C',weight:5,opacity:.95}:{color:'#B6AED8',weight:3,opacity:.7,dashArray:'4 8'}).addTo(m); st=i; } } }
+  else L.polyline(path,{color:'#FB923C',weight:5,opacity:.9}).addTo(m);
+  if(c&&c.stars&&!run&&path===c.path) c.stars.forEach(p=>L.circleMarker(p,{radius:4,color:'#FACC15',weight:1,fillColor:'#FEF9C3',fillOpacity:1}).addTo(m));
   L.circleMarker(path[0],{radius:8,color:'#07050F',weight:3,fillColor:'#4ADE80',fillOpacity:1}).addTo(m).bindTooltip('출발·도착');
   m.fitBounds(line.getBounds(),{padding:[20,20]});
   setTimeout(()=>{ m.invalidateSize(); m.fitBounds(line.getBounds(),{padding:[20,20]}); },250);
@@ -151,7 +158,7 @@ async function start(mode){
   <div class="bar"><button class="btn g" id="vo">${S.voiceOff?'음성 켜기':'음성 끄기'}</button><button class="btn r" id="stop">그만 달리기</button></div>
   <p class="mut">화면이 꺼지면 위치 기록이 멈출 수 있어요. 달리는 동안 화면을 켜 두세요.</p>`;
   show('run');
-  const m=drawMap('mapR', path, true);
+  const m=drawMap('mapR', path, true, mode==='sim'||mode==='seoul'?c:(path.length===c.path.length?c:null));
   if(m){ R.me=L.circleMarker(path[0],{radius:7,color:'#07050F',weight:3,fillColor:'#FACC15',fillOpacity:1}).addTo(m); R.trail=L.polyline([], {color:'#4ADE80',weight:4}).addTo(m); R.cpL=g.cps.map(p=>L.circleMarker(unproj(path[0])(p.xy),{radius:4,color:'#B6AED8',weight:1,fillOpacity:.5}).addTo(m)); R.map=m; }
   $('#stop').onclick=()=>finish(false);
   $('#vo').onclick=e=>{ S.voiceOff=!S.voiceOff; save(); e.target.textContent=S.voiceOff?'음성 켜기':'음성 끄기'; };
@@ -234,7 +241,7 @@ function result(r){
   const {c,run,ok,m}=r;
   $('#result').innerHTML = ok ? `<h1>${r.first?'새 몬스터 획득!':r.evo?'진화했어요!':'완주!'}</h1><p class="mut">${esc(c.name)} · ${run.mode==='sim'?'가상 달리기':run.mode==='local'?'내 동네 테스트':'서울 코스'}</p>
     <div class="mon st${stageOf(m)}"><img class="px pop${m.shiny?' shiny':''}" alt="${esc(c.mon)}" src="${sprite(c,stageOf(m))}"></div>
-    <h2>${esc(monName(c,m))} · Lv.${levelOf(m.exp)}</h2>
+    <h2>${esc(monName(c,m))} · Lv.${levelOf(m.exp)}</h2><div class="card" id="artBox"></div>
     ${r.shinyNow?'<p style="color:var(--gold)">희귀한 이로치가 나타났어요!</p>':''}${r.lvUp?'<p style="color:var(--acc)">레벨이 올랐어요!</p>':''}
     <div class="stats"><div><b>${fmtT(run.dur)}</b><span>시간${r.pb?' · 최고':''}</span></div><div><b>${(run.dist/1000).toFixed(2)}</b><span>km</span></div><div><b>${fmtP(run.dur,run.dist)}</b><span>페이스</span></div></div>
     <div class="card"><b>경험치 +${r.gain}</b><p class="mut">${r.why.map(esc).join(' · ')}</p><div class="lv"><i style="width:${lvFrac(m.exp)*100}%"></i></div>
@@ -245,7 +252,45 @@ function result(r){
     <div class="card"><p>${r.part?`절반 넘게 달려서 ${esc(c.mon)}에게 경험치 +${r.part}를 줬어요.`:'완주해야 몬스터를 얻을 수 있어요. 다음에 다시 도전해요!'}</p></div>`;
   $('#result').innerHTML += `<div class="bar"><button class="btn g" data-c="${c.id}">이 코스 다시</button><button class="btn g" data-go="home">코스 목록</button></div>${run.pts.length>1?'<button class="btn g s" style="margin-top:10px" data-gpx="'+run.id+'">이번 기록 GPX 파일로 저장</button>':''}`;
   show('result');
+  if(ok) artShow($('#artBox'), c, m, run.pts);
   if(ok){ say(r.first?`${c.mon}를 얻었어요!`:'완주! 수고했어요'); buzz([100,50,100,50,300]); $('#mk').onclick=()=>shareCard(r); }
+}
+
+// ----- 완주 연출: 경로가 몬스터로 변신 / 별자리 -----
+function artShow(box, c, m, pts){
+  box.innerHTML=`<canvas class="px" width="640" height="640" style="width:100%;max-width:420px;display:block;margin:0 auto;background:#0B0820"></canvas>
+  <div class="bar"><button class="btn g s" data-art="morph">경로가 몬스터로</button><button class="btn g s" data-art="star">별자리로 보기</button></div>`;
+  const cv=box.querySelector('canvas'), x=cv.getContext('2d');
+  const P=proj(c.path[0]), xy=c.path.map(P), xs=xy.map(p=>p[0]), ys=xy.map(p=>p[1]);
+  const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys), sc=500/Math.max(x1-x0,y1-y0), ox=(640-(x1-x0)*sc)/2, oy=(640-(y1-y0)*sc)/2;
+  const T=p=>{ const q=P(p); return [ox+(q[0]-x0)*sc, oy+(y1-q[1])*sc]; };
+  const pen=c.pen&&c.pen.length===c.path.length-1?c.pen:c.path.slice(1).map(()=>1);
+  const img=new Image(); img.src=sprite(c,stageOf(m));
+  let raf=0;
+  function bg(){ x.fillStyle='#0B0820'; x.fillRect(0,0,640,640); for(let i=0;i<60;i++){ x.fillStyle=i%6?'#ffffff33':'#FACC1599'; x.fillRect((i*389)%640,(i*233)%640,3,3);} }
+  function morph(){ cancelAnimationFrame(raf); const t0=performance.now(), N=c.path.length-1;
+    const step=now=>{ const t=(now-t0)/1000; bg();
+      const k=Math.min(N,Math.floor(N*Math.min(1,t/1.8)));
+      x.lineCap='round'; x.lineJoin='round';
+      for(let i=0;i<k;i++){ const a=T(c.path[i]), b=T(c.path[i+1]); x.strokeStyle=pen[i]?'#FB923C':'#B6AED855'; x.lineWidth=pen[i]?10:3; x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(b[0],b[1]); x.stroke(); }
+      if(t>1.9){ const f=Math.min(1,(t-1.9)/0.8); x.globalAlpha=f*.55; x.fillStyle=c.col[0]; x.beginPath(); c.path.forEach((p,i)=>{ const q=T(p); i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]); }); x.closePath(); x.fill(); x.globalAlpha=1; }
+      if(t>2.6){ const f=Math.min(1,(t-2.6)/0.9); x.globalAlpha=f; x.imageSmoothingEnabled=false; if(m&&m.shiny) x.filter='hue-rotate(150deg) saturate(1.5)'; const S2=(x1-x0)*sc, H2=(y1-y0)*sc, Z=Math.max(S2,H2); x.drawImage(img,320-Z/2,320-Z/2,Z,Z); x.filter='none'; x.globalAlpha=1; }
+      if(t>3.4){ x.fillStyle='#FACC15'; x.font='bold 34px Galmuri11, sans-serif'; x.textAlign='center'; x.fillText(c.mon,320,620); x.textAlign='start'; }
+      if(t<3.6) raf=requestAnimationFrame(step); };
+    raf=requestAnimationFrame(step); }
+  function star(){ cancelAnimationFrame(raf);
+    let st=c.stars; if(!st||st.length<3){ const g=build(c.path), U=unproj(c.path[0]); st=Array.from({length:12},(_,i)=>U(at(g.xy,g.cum,g.L*i/12))); }
+    const pts2=st.map(T), lines=c.lines&&c.lines.length?c.lines:pts2.map((_,i)=>[i,(i+1)%pts2.length]); const t0=performance.now();
+    const step=now=>{ const t=(now-t0)/1000; x.fillStyle='#050314'; x.fillRect(0,0,640,640);
+      for(let i=0;i<120;i++){ x.fillStyle=`rgba(255,255,255,${.15+.15*Math.sin(t*2+i)})`; x.fillRect((i*397)%640,(i*211)%640,2,2); }
+      const k=Math.min(lines.length,Math.floor(lines.length*Math.min(1,t/2)));
+      x.strokeStyle='#A5B4FCcc'; x.lineWidth=3; lines.slice(0,k).forEach(([a,b])=>{ x.beginPath(); x.moveTo(pts2[a][0],pts2[a][1]); x.lineTo(pts2[b][0],pts2[b][1]); x.stroke(); });
+      pts2.forEach((p,i)=>{ const r=6+2*Math.sin(t*4+i); x.fillStyle='#FEF9C3'; x.beginPath(); x.arc(p[0],p[1],r,0,7); x.fill(); x.fillStyle='#FACC1555'; x.beginPath(); x.arc(p[0],p[1],r*2.4,0,7); x.fill(); });
+      if(t>2.2){ x.fillStyle='#FACC15'; x.font='bold 34px Galmuri11, sans-serif'; x.textAlign='center'; x.fillText(c.mon+' 자리',320,620); x.textAlign='start'; }
+      if(t<6) raf=requestAnimationFrame(step); };
+    raf=requestAnimationFrame(step); }
+  box.querySelector('[data-art=morph]').onclick=morph; box.querySelector('[data-art=star]').onclick=star;
+  img.onload=morph; if(img.complete) morph();
 }
 
 function shareCard(r){
@@ -299,5 +344,5 @@ document.addEventListener('click',e=>{
 window.addEventListener('beforeunload',e=>{ if(R&&!R.done){ e.preventDefault(); e.returnValue=''; } });
 
 window.__runmon={get run(){return R;}};
-fetch('courses.json').then(r=>r.json()).then(d=>{ C=d; home(); }).catch(()=>{ $('#home').innerHTML='<h1>런몬 필드 테스트</h1><p>코스 데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'; });
+Promise.all([fetch('courses.json').then(r=>r.json()), fetch('routefirst.json').then(r=>r.ok?r.json():[]).catch(()=>[])]).then(([d,rf])=>{ rf.forEach(x=>x.rf=true); C=d.concat(rf); home(); }).catch(()=>{ $('#home').innerHTML='<h1>런몬 필드 테스트</h1><p>코스 데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 }
