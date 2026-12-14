@@ -55,7 +55,7 @@ p{margin:6px 0}
 .warn.on{display:block}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);background:var(--gold);color:#1C1300;padding:10px 14px;font-weight:700;border:2px solid var(--px);box-shadow:0 4px 0 var(--px);z-index:2000;max-width:92vw;text-align:center;transition:opacity .3s;opacity:0;pointer-events:none}
 .toast.on{opacity:1}
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--px);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:1000}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--px);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:1000}
 nav button{min-height:58px;color:var(--mut);font-size:14px}
 nav button[aria-current=true]{color:var(--gold)}
 .hide{display:none!important}
@@ -82,7 +82,33 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 .cardimg{width:100%;border:2px solid var(--line);margin-top:10px}
 a{color:var(--gold)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+.hud{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:12px;padding:3px 8px;background:var(--px);border:2px solid var(--line);color:var(--mut)}
+.pill b{color:var(--gold)}.pill.fire b{color:var(--pri)}
+.hero{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;background:radial-gradient(circle at 15% 60%,#3B2F7A 0,var(--card) 60%)}
+.hero b{display:block}
+.pmon{width:96px;height:96px;display:grid;place-items:center;background:var(--bg2);border:2px solid var(--line)}
+.pmon img{width:88px;height:88px}
+.pmon.sad img{filter:saturate(.45) brightness(.85)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4%)}}
+.bob{animation:bob 1.2s steps(2) infinite}
+.pmon.happy .bob{animation-duration:.6s}
+.q{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.q:last-of-type{border-bottom:0}.q.ok span:first-child{color:var(--acc)}
+.q .buy{width:auto;min-height:40px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chip{min-height:40px;padding:6px 10px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);font-size:13px}
+.chip.on{border-color:var(--gold);color:var(--gold)}
+.evo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.evo .card{margin:0;text-align:center;padding:8px 4px}.evo img{width:100%;max-width:96px;aspect-ratio:1}
+.evo b{display:block;font-size:14px}.evo span{font-size:11px}
+.badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.badge{border:2px dashed var(--line);padding:8px;color:var(--mut);font-size:12px}
+.badge b{display:block;font-size:14px}.badge.on{border-style:solid;border-color:var(--gold);color:var(--ink);background:#FACC1514}.badge.on b{color:var(--gold)}
+.rew p{margin:4px 0;color:var(--acc)}
+.mon.flash{background:#fff;transition:background .1s}
+.mon img{transition:filter .2s}
+@media(prefers-reduced-motion:reduce){.pop,.bob{animation:none}}
 </style>
 </head>
 <body>
@@ -92,15 +118,18 @@ a{color:var(--gold)}
   <section id="run" class="hide"></section>
   <section id="result" class="hide"></section>
   <section id="dex" class="hide"></section>
+  <section id="mon" class="hide"></section>
+  <section id="bag" class="hide"></section>
   <section id="log" class="hide"></section>
 </div>
 <nav id="nav">
   <button data-go="home" aria-current="true">코스</button>
   <button data-go="dex">도감</button>
+  <button data-go="bag">가방</button>
   <button data-go="log">기록</button>
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="lib/leaflet.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
