@@ -68,13 +68,14 @@ function gear(x, grid, an, name){
   else if(g.k==='choker'||g.k==='bell'||g.k==='pick'){ const y0=Math.round(ny)-1; for(let a=0;a<40;a++) if(solid(a,y0)&&Math.abs(a-nx)<9) px(x,g.k==='choker'?g.c:'#c7dcd0',a,y0,1,1);
     if(g.k==='bell'){ px(x,'#f9c22b',Math.round(nx)-1,y0+1,2,2); px(x,'#fbff86',Math.round(nx)-1,y0+1); } else if(g.k==='pick'){ px(x,'#e83b3b',Math.round(nx)-1,y0+1,3,1); px(x,'#e83b3b',Math.round(nx),y0+2); } else px(x,'#f9c22b',Math.round(nx),y0); }
 }
-function sprite(c, stage=1, eq){
-  if(eq===undefined) eq=S.equip[c.id]||{};
-  const k=c.id+stage+JSON.stringify(eq); if(spriteCache[k]) return spriteCache[k];
+function sprite(c, stage=1, eq, blink){
+  if(eq===undefined||eq===null) eq=S.equip[c.id]||{};
+  const k=c.id+stage+JSON.stringify(eq)+(blink?'b':''); if(spriteCache[k]) return spriteCache[k];
   const st=MON&&MON.mons[c.id]&&MON.mons[c.id][stage-1];
   if(st){ const cv=document.createElement('canvas'); cv.width=cv.height=40; const x=cv.getContext('2d');
     const body=eq.body&&GEAR[eq.body];
     st.rows.forEach((r,j)=>{ for(let i=0;i<r.length;i++){ const ch=r[i]; if(ch==='.') continue; const t=st.torso[j][i]; let col='#'+MON.pal[AL.indexOf(ch)]; if(body&&t!=='.'){ col=(body.p&&body.p(i,j))||body.r[+t]; } x.fillStyle=col; x.fillRect(i,j,1,1);} });
+    if(blink&&st.eyes) st.eyes.forEach(([ex,ey,w,h])=>{ const d=x.getImageData(ex-1,ey+1,1,1).data, sk=d[3]?`rgb(${d[0]},${d[1]},${d[2]})`:'#000'; x.fillStyle=sk; x.fillRect(ex,ey,w,h); x.fillStyle='#2e222f'; x.fillRect(ex,ey+h-2,w,1); });
     if(eq.neck) gear(x,st.rows,st,eq.neck); if(eq.head) gear(x,st.rows,st,eq.head);
     return spriteCache[k]=cv.toDataURL(); }
   const rows=c.pix, H=rows.length, W=Math.max(...rows.map(r=>r.length)), N=Math.max(W,H)+2, cv=document.createElement('canvas'); cv.width=cv.height=N;
@@ -151,6 +152,9 @@ let eggURL=null; function eggImg(){ if(eggURL) return eggURL; const cv=document.
 function mood(){ const last=S.runs.find(r=>r.dist>=300); if(!last) return ['처음 만났어요. 같이 달려 볼까요?','']; const d=Math.round((new Date(today())-new Date(last.date))/864e5);
   return d<=0?['오늘 같이 달려서 신났어요!','happy']:d===1?['내일도 같이 달려요!','']:d<=3?[`${d}일째 기다리는 중… 산책이라도 가요`,'sad']:[`${d}일째 시무룩해요. 짧게라도 달려요!`,'sad']; }
 
+// 눈 깜빡임: data-b="코스id|단계" 가 붙은 큰 몬스터 그림만
+setInterval(()=>{ document.querySelectorAll('img[data-b]').forEach(im=>{ if(!im.offsetParent||im.style.filter) return; const [id,st]=im.dataset.b.split('|'), c=C.find(x=>x.id===id); if(!c) return; const o=im.src; im.src=sprite(c,+st,null,true); setTimeout(()=>{ if(im.src.length&&!im.style.filter) im.src=o; },160); }); },3400);
+
 // ----- 화면 전환 -----
 function show(id){ document.querySelectorAll('#app>section').forEach(s=>s.classList.toggle('hide',s.id!==id)); document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===id)); $('#nav').classList.toggle('hide',id==='run'); window.scrollTo(0,0); }
 function weekStats(){ const w=weekKey(), wk={}; S.runs.filter(r=>r.complete).forEach(r=>{ const k=weekKey(new Date(r.date+'T12:00')); wk[k]=(wk[k]||0)+1; }); let streak=0, d=new Date(); if((wk[w]||0)<3) d.setDate(d.getDate()-7); while((wk[weekKey(d)]||0)>=3){ streak++; d.setDate(d.getDate()-7); } return {n:wk[w]||0, streak}; }
@@ -160,7 +164,7 @@ function home(){
   if(!S.partner||!S.mons[S.partner]) S.partner=Object.keys(S.mons)[0]||null;
   const hz=hot(), ws=weekStats(), got=Object.keys(S.mons).length, qs=qState(), pc=S.partner&&C.find(x=>x.id===S.partner), pm=pc&&S.mons[pc.id], [md,mc]=mood();
   $('#home').innerHTML = `${top()}<h1>런몬</h1><p class="mut">서울 코스 ${C.length}개 · 모은 몬스터 ${got}/${C.length}</p>
-  <div class="card hero">${pm?`<button class="pmon ${mc}" data-mon="${pc.id}" aria-label="파트너 보기"><img class="px bob${pm.shiny?' shiny':''}" alt="" src="${sprite(pc,stageOf(pm))}"></button>
+  <div class="card hero">${pm?`<button class="pmon ${mc}" data-mon="${pc.id}" aria-label="파트너 보기"><img class="px bob${pm.shiny?' shiny':''}" data-b="${pc.id}|${stageOf(pm)}" alt="" src="${sprite(pc,stageOf(pm))}"></button>
     <div><span class="mut">파트너</span><b>${esc(monName(pc,pm))} · Lv.${levelOf(pm.exp)}</b><div class="lv"><i style="width:${lvFrac(pm.exp)*100}%"></i></div><p class="mut">${esc(md)}</p><p class="mut">어떤 달리기든 1km마다 경험치 +25</p></div>`
     :`<div class="pmon"><img class="px bob" alt="" src="${eggImg()}"></div><div><b>첫 몬스터를 만나 보세요</b><p class="mut">코스를 완주하면 몬스터를 얻고, 그 몬스터가 파트너가 돼요. 파트너는 어떤 달리기를 해도 함께 자라요.</p></div>`}</div>
   <div class="card"><div class="row"><img class="px" alt="" src="${eggImg()}" style="width:42px;height:42px"><div class="sp"><b>알 부화까지 ${Math.max(0,EGG_KM-S.egg).toFixed(1)}km</b><div class="prog" style="margin:4px 0 0"><i style="width:${S.egg/EGG_KM*100}%"></i></div><span class="mut">${EGG_KM}km마다 옷·액세서리·젤리가 나와요 · 지금까지 ${S.hatched}개 부화</span></div></div></div>
@@ -183,7 +187,7 @@ function mon(id){
   const slot=(sl,lab)=>`<p class="mut">${lab}</p><div class="chips"><button class="chip${!eq[sl]?' on':''}" data-eq="${sl}|">없음</button>${Object.keys(GEAR).filter(k=>GEAR[k].slot===sl&&own(k)).map(k=>`<button class="chip${eq[sl]===k?' on':''}" data-eq="${sl}|${esc(k)}">${esc(k)}</button>`).join('')||'<span class="mut">&nbsp;아직 없어요</span>'}</div>`;
   const need=[`처음 완주`,`완주 3회 또는 Lv.5`,`완주 10회 또는 Lv.12`];
   $('#mon').innerHTML=`<button class="btn g s" data-go="dex" style="width:auto">‹ 도감</button>
-  <div class="mon st${st}"><img class="px bob${m.shiny?' shiny':''}" alt="${esc(c.mon)}" src="${sprite(c,st)}"></div>
+  <div class="mon st${st}"><img class="px bob${m.shiny?' shiny':''}" data-b="${id}|${st}" alt="${esc(c.mon)}" src="${sprite(c,st)}"></div>
   <h1>${esc(monName(c,m))}</h1><p class="mut">${esc(c.type)} 타입 · ${esc(c.area)} · 완주 ${m.comp}회${m.best?` · 최고 ${fmtT(m.best)}`:''}</p>
   <div class="card"><b>Lv.${levelOf(m.exp)}</b> <span class="mut">경험치 ${m.exp}</span><div class="lv"><i style="width:${lvFrac(m.exp)*100}%"></i></div>
   <div class="bar"><button class="btn g s" id="feed" ${own('레벨업 젤리')?'':'disabled'}>젤리 먹이기 (${S.items['레벨업 젤리']||0}개) +100</button><button class="btn g s" id="ptn" ${S.partner===id?'disabled':''}>${S.partner===id?'지금 파트너':'파트너로 정하기'}</button></div></div>
@@ -415,7 +419,7 @@ function finish(ok){
 function result(r){
   const {c,run,ok,m}=r;
   $('#result').innerHTML = ok ? `<h1>${r.first?'새 몬스터 획득!':r.evo?'진화했어요!':'완주!'}</h1><p class="mut">${esc(c.name)} · ${run.mode==='sim'?'가상 달리기':run.mode==='local'?'내 동네 테스트':'서울 코스'}</p>
-    <div class="mon st${stageOf(m)}"><img class="px pop${m.shiny?' shiny':''}" alt="${esc(c.mon)}" src="${sprite(c,stageOf(m))}"></div>
+    <div class="mon st${stageOf(m)}"><img class="px pop${m.shiny?' shiny':''}" data-b="${c.id}|${stageOf(m)}" alt="${esc(c.mon)}" src="${sprite(c,stageOf(m))}"></div>
     <h2>${esc(monName(c,m))} · Lv.${levelOf(m.exp)}</h2><div class="card" id="artBox"></div>
     ${r.shinyNow?'<p style="color:var(--gold)">희귀한 이로치가 나타났어요!</p>':''}${r.lvUp?'<p style="color:var(--acc)">레벨이 올랐어요!</p>':''}
     <div class="stats"><div><b>${fmtT(run.dur)}</b><span>시간${r.pb?' · 최고':''}</span></div><div><b>${(run.dist/1000).toFixed(2)}</b><span>km</span></div><div><b>${fmtP(run.dur,run.dist)}</b><span>페이스</span></div></div>
@@ -436,7 +440,7 @@ function result(r){
 // 진화 연출: 흰 실루엣으로 옛 모습과 새 모습이 점점 빠르게 바뀌다가 번쩍
 function evoFx(img, c, a, b){
   if(!img) return; const A=sprite(c,a), B=sprite(c,b), box=img.parentElement; img.classList.remove('pop','bob'); img.style.filter='brightness(0) invert(1)';
-  say('어? 몸이 빛나기 시작했어요!'); let t=0, k=0; const go=()=>{ k++; img.src=k%2?B:A; t+=Math.max(45,320-k*18); if(t<2600) setTimeout(go,Math.max(45,320-k*18)); else { img.src=B; box.classList.add('flash'); setTimeout(()=>{ img.style.filter=''; img.classList.add('pop'); box.classList.remove('flash'); say(`${c.mon}가 ${STAGE[b-1]} 모습으로 진화했어요!`); toast(`진화했어요! ${STAGE[b-1]} 모습이 됐어요`); buzz([80,40,80,40,400]); },350); } };
+  say('어? 몸이 빛나기 시작했어요!'); let t=0, k=0; const go=()=>{ k++; img.src=k%2?B:A; t+=Math.max(45,320-k*18); if(t<2600) setTimeout(go,Math.max(45,320-k*18)); else { img.src=B; box.classList.add('flash'); setTimeout(()=>{ img.style.filter=''; img.dataset.b=c.id+'|'+b; img.classList.add('pop'); box.classList.remove('flash'); say(`${c.mon}가 ${STAGE[b-1]} 모습으로 진화했어요!`); toast(`진화했어요! ${STAGE[b-1]} 모습이 됐어요`); buzz([80,40,80,40,400]); },350); } };
   img.src=A; setTimeout(go,500);
 }
 
@@ -528,7 +532,7 @@ document.addEventListener('click',e=>{
 });
 window.addEventListener('beforeunload',e=>{ if((R&&!R.done)||(F&&!F.done)){ e.preventDefault(); e.returnValue=''; } });
 
-window.__runmon={get run(){return R;}, sprite:(id,st,eq)=>sprite(C.find(c=>c.id===id),st,eq), ids:()=>C.map(c=>c.id)};
-const V='?v=11', J=u=>fetch(u+V).then(r=>r.ok?r.json():[]).catch(()=>[]);
+window.__runmon={get run(){return R;}, sprite:(id,st,eq,bl)=>sprite(C.find(c=>c.id===id),st,eq,bl), ids:()=>C.map(c=>c.id)};
+const V='?v=12', J=u=>fetch(u+V).then(r=>r.ok?r.json():[]).catch(()=>[]);
 Promise.all([fetch('courses.json'+V).then(r=>r.json()), J('routefirst.json'), J('gridpix.json'), fetch('monsters.json'+V).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,rf,gp,mn])=>{ MON=mn;  rf.forEach(x=>x.rf=true); gp.forEach(x=>{x.rf=true;x.gp=true;}); C=gp.concat(d,rf); award({dist:0,date:today(),mode:'seoul'}); save(); home(); }).catch(()=>{ $('#home').innerHTML='<h1>런몬 필드 테스트</h1><p>코스 데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 }
