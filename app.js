@@ -9,7 +9,8 @@ const ITEM_AT = [.25,.55,.85];
 const fresh = () => ({mons:{},items:{},runs:[],coins:0,egg:0,hatched:0,quest:{},badges:[],equip:{},partner:null,days:[]});
 let C = [], MON = null, S = load(), R = null, sim = null, toastT = 0, maps = {};
 
-function load(){ try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)||'{}')); } catch(e){ return fresh(); } }
+function load(){ let d; try { d=Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)||'{}')); } catch(e){ d=fresh(); }
+  d.days=[...new Set([...d.days, ...d.runs.filter(r=>r.dist>=300&&r.mode!=='sim').map(r=>r.date)])].sort(); return d; } // 예전 기록의 달린 날도 연속 기록에 넣는다
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),2600); }
 function say(t){ try { if(!S.voiceOff && 'speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(t); u.lang='ko-KR'; u.rate=1.05; speechSynthesis.cancel(); speechSynthesis.speak(u);} } catch(e){} }
@@ -95,7 +96,7 @@ const EGG_KM = 3;
 const seed = str => [...str].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);
 function dayStreak(){ const set=new Set(S.days); let n=0, d=new Date(); const k=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
   if(!set.has(k(d))) d.setDate(d.getDate()-1); while(set.has(k(d))){ n++; d.setDate(d.getDate()-1); } return n; }
-const kmOf = r => r.dist/1000*(r.mode==='sim'?.5:1);
+const kmOf = r => r.mode==='sim' ? 0 : r.dist/1000; // 가상 달리기는 연속 기록·알·퀘스트·거리 배지에 안 들어감
 const QPOOL = [
   {id:'km1', t:'오늘 1km 달리기', c:30, f:rs=>[rs.reduce((a,r)=>a+kmOf(r),0),1], u:'km'},
   {id:'km3', t:'오늘 3km 달리기', c:70, f:rs=>[rs.reduce((a,r)=>a+kmOf(r),0),3], u:'km'},
@@ -107,7 +108,7 @@ const QPOOL = [
   {id:'early', t:'오전 9시 전에 달리기', c:50, f:rs=>[rs.filter(r=>r.hour<9&&r.dist>=300).length,1]},
   {id:'pb', t:'아무 코스나 최고 기록 깨기', c:60, f:rs=>[rs.filter(r=>r.pb).length,1]}];
 function todayQ(){ const n=seed(today()), km=QPOOL[n%2], rest=QPOOL.slice(2), a=rest[(n>>>3)%rest.length], b=rest.filter(q=>q!==a)[(n>>>7)%(rest.length-1)]; return [km,a,b]; }
-function qState(){ if(S.quest.date!==today()) S.quest={date:today(),got:[]}; const rs=S.runs.filter(r=>r.date===today()); return todayQ().map(q=>{ const [cur,goal]=q.f(rs); return {...q,cur:Math.min(cur,goal),goal,done:cur>=goal,got:S.quest.got.includes(q.id)}; }); }
+function qState(){ if(S.quest.date!==today()) S.quest={date:today(),got:[]}; const rs=S.runs.filter(r=>r.date===today()&&r.mode!=='sim'); return todayQ().map(q=>{ const [cur,goal]=q.f(rs); return {...q,cur:Math.min(cur,goal),goal,done:cur>=goal,got:S.quest.got.includes(q.id)}; }); }
 const totalKm = () => S.runs.reduce((a,r)=>a+kmOf(r),0);
 const BADGES = [
   {id:'first', t:'첫 완주', d:'코스를 처음 완주', f:()=>S.runs.some(r=>r.complete)},
@@ -133,13 +134,15 @@ function hatch(){ const n=Math.random(), pool=Object.keys(GEAR).filter(k=>!RARE.
 // 모든 달리기(완주 아니어도) 뒤에 부르는 보상 정산. 보상 줄 목록을 돌려준다
 function award(run){
   const out=[], km=kmOf(run);
-  if(run.dist>=300 && !S.days.includes(run.date)){ S.days.push(run.date); if(S.days.length>400) S.days=S.days.slice(-400); }
-  const coin=Math.floor(km*10); if(coin){ S.coins+=coin; out.push(`런 코인 +${coin} (1km당 10)`); }
-  const pm=S.partner&&S.mons[S.partner]; if(pm&&km>=.1){ const g=Math.round(km*25), c=C.find(x=>x.id===S.partner); const st0=stageOf(pm); pm.exp+=g; out.push(`파트너 ${c?c.mon:''} 경험치 +${g}`); if(stageOf(pm)>st0) out.push(`파트너가 ${STAGE[stageOf(pm)-1]} 모습으로 진화했어요!`); }
+  if(run.dist>=300 && run.mode!=='sim' && !S.days.includes(run.date)){ S.days.push(run.date); if(S.days.length>400) S.days=S.days.slice(-400); }
+  const sk=run.mode==='sim'?run.dist/2000:km; // 가상은 코인·파트너만 절반
+  const coin=Math.floor(sk*10); if(coin){ S.coins+=coin; out.push(`런 코인 +${coin} (1km당 10${run.mode==='sim'?', 가상 ½':''})`); }
+  const pm=S.partner&&S.mons[S.partner]; if(pm&&sk>=.1){ const g=Math.round(sk*25), c=C.find(x=>x.id===S.partner); const st0=stageOf(pm); pm.exp+=g; out.push(`파트너 ${c?c.mon:''} 경험치 +${g}`); if(stageOf(pm)>st0) out.push(`파트너가 ${STAGE[stageOf(pm)-1]} 모습으로 진화했어요!`); }
   S.egg+=km; while(S.egg>=EGG_KM){ S.egg-=EGG_KM; out.push(`알이 부화했어요! → ${hatch()}`); }
   qState().forEach(q=>{ if(q.done&&!q.got){ S.quest.got.push(q.id); S.coins+=q.c; out.push(`퀘스트 완료: ${q.t} +${q.c}코인`); } });
   if(S.quest.got.length===3 && !S.quest.bonus){ S.quest.bonus=1; S.items['레벨업 젤리']=(S.items['레벨업 젤리']||0)+1; out.push('오늘 퀘스트 전부 완료! 레벨업 젤리 +1'); }
-  const ds=dayStreak(); if(ds>=2) out.push(`${ds}일 연속 달리는 중`);
+  const ds=dayStreak(); if(ds>=2&&run.dist>=300) out.push(`${ds}일 연속 달리는 중`);
+  if(run.mode==='sim'&&run.dist) out.push('가상 달리기는 연속 기록·알·퀘스트에 들어가지 않아요');
   BADGES.forEach(b=>{ if(!S.badges.includes(b.id)&&b.f()){ S.badges.push(b.id); S.coins+=50; out.push(`배지 획득: ${b.t} +50코인`); } });
   return out;
 }
@@ -188,7 +191,7 @@ function mon(id){
   <h2>꾸미기</h2><div class="card">${slot('head','머리')}${slot('neck','목')}${slot('body','옷')}<p class="mut">아이템은 코스 완주, 알 부화, 상점에서 얻어요. 하나 있으면 모든 몬스터에게 입힐 수 있어요.</p></div>
   <button class="btn g" data-c="${id}">이 코스 보기</button>`;
   show('mon');
-  $('#feed').onclick=()=>{ if(!own('레벨업 젤리')) return; S.items['레벨업 젤리']--; const s0=stageOf(m); m.exp+=100; const nb=award({dist:0,date:today(),mode:'seoul'}).filter(t=>t.startsWith('배지')); save(); toast(stageOf(m)>s0?`진화했어요! ${STAGE[stageOf(m)-1]} 모습이 됐어요`:'냠냠! 경험치 +100'+(nb[0]?' · '+nb[0]:'')); mon(id); if(stageOf(m)>s0) evoFx($('#mon .mon img'), c, s0, stageOf(m)); };
+  $('#feed').onclick=()=>{ if(!own('레벨업 젤리')) return; S.items['레벨업 젤리']--; const s0=stageOf(m); m.exp+=100; const nb=award({dist:0,date:today(),mode:'seoul'}).filter(t=>t.startsWith('배지')); save(); if(stageOf(m)===s0) toast('냠냠! 경험치 +100'+(nb[0]?' · '+nb[0]:'')); mon(id); if(stageOf(m)>s0) evoFx($('#mon .mon img'), c, s0, stageOf(m)); };
   $('#ptn').onclick=()=>{ S.partner=id; save(); toast(`${c.mon}가 파트너가 됐어요`); mon(id); };
   document.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{ const [sl,k]=b.dataset.eq.split('|'); eq[sl]=k||undefined; const nb=award({dist:0,date:today(),mode:'seoul'}).filter(t=>t.startsWith('배지')); save(); if(nb[0]) toast(nb[0]); mon(id); });
 }
@@ -433,7 +436,7 @@ function result(r){
 // 진화 연출: 흰 실루엣으로 옛 모습과 새 모습이 점점 빠르게 바뀌다가 번쩍
 function evoFx(img, c, a, b){
   if(!img) return; const A=sprite(c,a), B=sprite(c,b), box=img.parentElement; img.classList.remove('pop','bob'); img.style.filter='brightness(0) invert(1)';
-  say('어? 몸이 빛나기 시작했어요!'); let t=0, k=0; const go=()=>{ k++; img.src=k%2?B:A; t+=Math.max(45,320-k*18); if(t<2600) setTimeout(go,Math.max(45,320-k*18)); else { img.src=B; box.classList.add('flash'); setTimeout(()=>{ img.style.filter=''; img.classList.add('pop'); box.classList.remove('flash'); say(`${c.mon}가 ${STAGE[b-1]} 모습으로 진화했어요!`); buzz([80,40,80,40,400]); },350); } };
+  say('어? 몸이 빛나기 시작했어요!'); let t=0, k=0; const go=()=>{ k++; img.src=k%2?B:A; t+=Math.max(45,320-k*18); if(t<2600) setTimeout(go,Math.max(45,320-k*18)); else { img.src=B; box.classList.add('flash'); setTimeout(()=>{ img.style.filter=''; img.classList.add('pop'); box.classList.remove('flash'); say(`${c.mon}가 ${STAGE[b-1]} 모습으로 진화했어요!`); toast(`진화했어요! ${STAGE[b-1]} 모습이 됐어요`); buzz([80,40,80,40,400]); },350); } };
   img.src=A; setTimeout(go,500);
 }
 
@@ -526,6 +529,6 @@ document.addEventListener('click',e=>{
 window.addEventListener('beforeunload',e=>{ if((R&&!R.done)||(F&&!F.done)){ e.preventDefault(); e.returnValue=''; } });
 
 window.__runmon={get run(){return R;}, sprite:(id,st,eq)=>sprite(C.find(c=>c.id===id),st,eq), ids:()=>C.map(c=>c.id)};
-const V='?v=10', J=u=>fetch(u+V).then(r=>r.ok?r.json():[]).catch(()=>[]);
-Promise.all([fetch('courses.json'+V).then(r=>r.json()), J('routefirst.json'), J('gridpix.json'), fetch('monsters.json'+V).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,rf,gp,mn])=>{ MON=mn; rf.forEach(x=>x.rf=true); gp.forEach(x=>{x.rf=true;x.gp=true;}); C=gp.concat(d,rf); home(); }).catch(()=>{ $('#home').innerHTML='<h1>런몬 필드 테스트</h1><p>코스 데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'; });
+const V='?v=11', J=u=>fetch(u+V).then(r=>r.ok?r.json():[]).catch(()=>[]);
+Promise.all([fetch('courses.json'+V).then(r=>r.json()), J('routefirst.json'), J('gridpix.json'), fetch('monsters.json'+V).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,rf,gp,mn])=>{ MON=mn;  rf.forEach(x=>x.rf=true); gp.forEach(x=>{x.rf=true;x.gp=true;}); C=gp.concat(d,rf); award({dist:0,date:today(),mode:'seoul'}); save(); home(); }).catch(()=>{ $('#home').innerHTML='<h1>런몬 필드 테스트</h1><p>코스 데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 }
