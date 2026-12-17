@@ -2,7 +2,7 @@
 // ===== 런몬 필드 테스트 =====
 const $ = s => document.querySelector(s);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY = 'runmon-field-v1', V = '?v=21';
+const KEY = 'runmon-field-v1', V = '?v=22';
 const MULT = {'입문':1,'쉬움':1,'보통':1.15,'어려움':1.3};
 const jo = (w,a,b) => w+((w.charCodeAt(w.length-1)-0xAC00)%28?a:b); // 받침이 있으면 a
 const STAGE = ['아기','성장','완전체'];
