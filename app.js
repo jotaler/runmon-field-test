@@ -2,7 +2,7 @@
 // ===== 런몬 필드 테스트 =====
 const $ = s => document.querySelector(s);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY = 'runmon-field-v1', V = '?v=20';
+const KEY = 'runmon-field-v1', V = '?v=22';
 const MULT = {'입문':1,'쉬움':1,'보통':1.15,'어려움':1.3};
 const jo = (w,a,b) => w+((w.charCodeAt(w.length-1)-0xAC00)%28?a:b); // 받침이 있으면 a
 const STAGE = ['아기','성장','완전체'];
@@ -143,7 +143,7 @@ function mood(){ const last=S.runs.find(r=>r.dist>=300); if(!last) return ['처�
 function show(id){ document.querySelectorAll('#app>section').forEach(s=>s.classList.toggle('hide',s.id!==id)); document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===id)); $('#nav').classList.toggle('hide',id==='run'); window.scrollTo(0,0); }
 function weekStats(){ const w=weekKey(), wk={}; S.runs.filter(r=>r.complete).forEach(r=>{ const k=weekKey(new Date(r.date+'T12:00')); wk[k]=(wk[k]||0)+1; }); let streak=0, d=new Date(); if((wk[w]||0)<3) d.setDate(d.getDate()-7); while((wk[weekKey(d)]||0)>=3){ streak++; d.setDate(d.getDate()-7); } return {n:wk[w]||0, streak}; }
 
-const NAVI={home:'M5 1h2v1h1v1h1v1h1v1h1v6H7V8H5v3H1V5h1V4h1V3h1V2h1z',courses:'M2 1h3v1h1v3H5v1H2V5H1V2h1zM3 7h1v2h4V8H6V7H5h4v1h1v3H3zM8 2h3v3H8z',dex:'M1 1h5v10H1zM7 2h4v9H7zM2 3v3h3V3z',bag:'M4 0h4v1h1v2h2v8H1V3h2V1h1zM5 2v1h2V2zM4 5v2h4V5z',log:'M1 9h2v2H1zM4 6h2v5H4zM7 3h2v8H7zM10 1h1v10h-1z'};
+const NAVI={home:'M5 1h2v1h1v1h1v1h1v1h1v6H7V8H5v3H1V5h1V4h1V3h1V2h1z',courses:'M2 1h3v1h1v3H5v1H2V5H1V2h1zM3 7h1v2h4V8H6V7H5h4v1h1v3H3zM8 2h3v3H8z',dex:'M1 1h5v10H1zM7 2h4v9H7zM2 3v3h3V3z',bag:'M4 0h4v1h1v2h2v8H1V3h2V1h1zM5 2v1h2V2zM4 5v2h4V5z',chat:'M1 1h10v8H6v1H5v1H3V9H1zM3 4v2h1V4zM5 4v2h2V4zM8 4v2h1V4z'};
 document.querySelectorAll('nav button').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="${NAVI[b.dataset.go]}"/></svg>`));
 function top(){ return `<div class="hud"><span class="pill">${icon('런 코인',20)}<b>${S.coins}</b><span class="vh">코인</span></span><span class="pill">${icon('연속',20)}<b>${dayStreak()}일</b><span class="vh">연속</span></span></div>`; }
 const gems = n => `<span class="gems" aria-label="${RAR[n]}">${'<i></i>'.repeat(n)}</span>`;
@@ -169,7 +169,7 @@ function home(){
   <div class="q last">${icon('레벨업 젤리',32)}<span class="sp mut">셋 다 끝내면 레벨업 젤리</span></div></section>
   ${left.length?`<div class="row hd"><h2 class="sp">아직 못 만난 몬스터</h2><button class="lnk" data-go="dex">${C.length-left.length} / ${C.length} 모음</button></div>
   <div class="rail">${left.slice().sort((a,b)=>hot().includes(b.id)-hot().includes(a.id)||a.km-b.km).slice(0,8).map(c=>`<button class="bare" data-c="${c.id}" aria-label="${esc(c.name)} 코스">${tcard(c,null)}<span class="mut">${c.km}km${hot().includes(c.id)?' · <b class="hotx">2배</b>':''}</span></button>`).join('')}</div>`:''}
-  <section class="panel week"><div class="sp"><b>이번 주 코스 완주</b><span class="mut">연속 ${ws.streak}주 · 출몰 지역은 ${[...new Set(hz.map(c=>c.area.replace(/역? 일대/,'')))].map(esc).join(', ')} (경험치 2배)</span></div><div class="dots" aria-label="${ws.n}/3">${[0,1,2].map(i=>`<i class="${ws.n>i?'on':''}"></i>`).join('')}</div></section>`;
+  <section class="panel week"><div class="sp"><b>이번 주 코스 완주</b><span class="mut">연속 ${ws.streak}주 · 출몰 지역은 ${[...new Set(hz.map(c=>c.area.replace(/역? 일대/,'')))].map(esc).join(', ')} (경험치 2배)</span></div><div class="dots" aria-label="${ws.n}/3">${[0,1,2].map(i=>`<i class="${ws.n>i?'on':''}"></i>`).join('')}</div></section><button class="btn g s" data-go="log">달리기 기록 보기</button>`;
 }
 const c_name = (c,m) => monName(c,m);
 
@@ -217,7 +217,7 @@ function shopToday(){ const n=seed('shop'+today()), ks=Object.keys(GEAR); const 
 const price = k => k==='레벨업 젤리'?60:RARE.includes(k)?300:150;
 function bag(){
   const items=Object.entries(S.items).filter(([k,v])=>v>0), sh=['레벨업 젤리',...shopToday()];
-  $('#bag').innerHTML=`<div class="row"><h1 class="sp">가방</h1>${top()}</div>
+  $('#bag').innerHTML=`<div class="row"><h1 class="sp">가방</h1>${top()}</div><button class="lnk" data-go="log">달리기 기록과 백업</button>
   <h2>오늘의 상점</h2><div class="shop">${sh.map(k=>`<button data-buy="${esc(k)}" class="${RARE.includes(k)?'rare':''}" ${S.coins<price(k)?'disabled':''}>${icon(k,96)}<b>${esc(k)}</b><span class="mut">${GEAR[k]?({head:'머리',neck:'목',body:'옷'})[GEAR[k]]:'경험치 +100'}${S.items[k]?` · ${S.items[k]}개 있음`:''}</span><span class="rw">${icon('런 코인',20)}${price(k)}</span></button>`).join('')}</div><p class="mut">자정마다 물건이 바뀌어요.</p>
   <h2>가진 아이템</h2>${items.length?`<div class="ward">${items.map(([k,v])=>`<div>${icon(k,48)}<span>${esc(k)}${v>1?' ×'+v:''}</span></div>`).join('')}</div>`:`<section class="panel row">${icon('알',48)}<span class="sp mut">아직 비어 있어요. ${EGG_KM}km를 달려 첫 알을 부화시켜 보세요.</span></section>`}
   <h2>배지 ${S.badges.length} / ${BADGES.length}</h2><div class="badges">${BADGES.map(b=>`<div class="badge${S.badges.includes(b.id)?' on':''}"><b>${esc(b.t)}</b><span>${esc(b.d)}</span></div>`).join('')}</div>`;
@@ -443,7 +443,7 @@ function result(r){
   ${ok?`<div class="hold">${tcard(c,m,1)}</div><div class="center"><b>${esc(monName(c,m))} Lv.${levelOf(m.exp)}</b><div class="lv"><i style="width:${lvFrac(m.exp)*100}%"></i></div><span class="mut">${evoLine(m)}</span></div>`:r.part?'':'<section class="panel">완주하면 이 동네 몬스터를 만날 수 있어요. 달린 거리만큼의 보상은 그대로 받아요.</section>'}
   <div class="facts"><div><b>${fmtT(run.dur)}</b><span>시간</span></div><div><b>${(run.dist/1000).toFixed(2)}</b><span>km</span></div><div><b>${fmtP(run.dur,run.dist)}</b><span>페이스</span></div></div>
   ${rewards(rw)}${ok?'<button class="btn" id="mk">자랑 카드 만들기</button><div id="cardOut"></div><div class="panel" id="artBox"></div>':''}
-  <div class="bar"><button class="btn g" data-c="${c.id}">이 코스 다시</button><button class="btn g" data-go="home">홈으로</button></div>${run.pts.length>1?'<button class="lnk mid" data-gpx="'+run.id+'">이번 기록 GPX로 저장</button>':''}`;
+  ${ok?`<button class="btn g" data-room="${c.id}">코스방에서 이야기하기</button>`:''}<div class="bar"><button class="btn g" data-c="${c.id}">이 코스 다시</button><button class="btn g" data-go="home">홈으로</button></div>${run.pts.length>1?'<button class="lnk mid" data-gpx="'+run.id+'">이번 기록 GPX로 저장</button>':''}`;
   show('result');
   if(ok) artShow($('#artBox'), c, m, run.pts);
   if(ok) tilt($('#result .tc')); if(ok&&(r.first||r.shinyNow)) capture(c,m); else if(ok&&r.evo) evoFx($('#result .tc .mo'), c, r.st0, stageOf(m));
@@ -536,9 +536,85 @@ function log(){
   let armed=0; $('#rs').onclick=e=>{ if(!armed){ armed=1; e.target.textContent='한 번 더 누르면 지워져요'; return; } S=fresh(); save(); toast('모두 지웠어요'); log(); };
 }
 
+// ----- 채팅: 서울 전체방과 코스방. chat.json에 서버 주소가 없으면 체험판(이 화면에만 보임) -----
+let CH={url:'',key:''}, ch={room:null,list:[],h:0,sig:''}, chAuth=null;
+const CK='runmon-chat-v1', cs=(()=>{ try{ return Object.assign({nick:'',block:[]},JSON.parse(localStorage.getItem(CK)||'{}')); }catch(e){ return {nick:'',block:[]}; } })();
+const csave=()=>{ try{ localStorage.setItem(CK,JSON.stringify(cs)); }catch(e){} };
+const ago=m=>new Date(Date.now()-m*6e4).toISOString();
+const DEMO=[{id:1,room:'seoul',uid:'a',nick:'한강러너',mon:'R01',lv:12,body:'오늘 여의도 바람이 시원해요. 달리기 딱 좋아요',at:ago(42)},{id:2,room:'seoul',uid:'b',nick:'새벽요정',mon:'S031',lv:5,body:'',km:3.31,sec:1122,at:ago(31)},{id:3,room:'seoul',uid:'b',nick:'새벽요정',mon:'S031',lv:5,body:'꼬꼬불이 드디어 컸어요!',at:ago(30)},{id:4,room:'S031',uid:'b',nick:'새벽요정',mon:'S031',lv:5,body:'아침 7시쯤이 제일 한산해요',at:ago(90)},{id:5,room:'R01',uid:'a',nick:'한강러너',mon:'R01',lv:12,body:'반환점 근처에 급수대 있어요',at:ago(200)}];
+async function chTok(){
+  if(cs.tok&&cs.exp>Date.now()+6e4) return cs.tok;
+  return chAuth||(chAuth=(async()=>{
+    const go=(p,b)=>fetch(CH.url+'/auth/v1/'+p,{method:'POST',headers:{apikey:CH.key,'Content-Type':'application/json'},body:JSON.stringify(b)});
+    let r=cs.ref&&await go('token?grant_type=refresh_token',{refresh_token:cs.ref}); if(r&&!r.ok&&(r.status>=500||r.status===429)) throw new Error('auth'); // 잠깐의 장애로 새 계정을 만들지 않는다
+    if(!r||!r.ok) r=await go('signup',{}); if(!r.ok) throw new Error('auth');
+    const d=await r.json(); Object.assign(cs,{tok:d.access_token,ref:d.refresh_token,exp:Date.now()+d.expires_in*1000,uid:d.user.id}); csave(); return cs.tok;
+  })().finally(()=>{ chAuth=null; }));
+}
+async function chApi(method,path,body){
+  const r=await fetch(CH.url+'/rest/v1/'+path,{method,headers:{apikey:CH.key,Authorization:'Bearer '+await chTok(),'Content-Type':'application/json',Prefer:'return=minimal'},body:body?JSON.stringify(body):undefined});
+  if(r.status===401) cs.exp=0; if(!r.ok){ const e=await r.json().catch(()=>({})); throw Object.assign(new Error(e.message||'net'),{code:e.code}); } return method==='GET'?r.json():null;
+}
+const chGet=q=>CH.url?chApi('GET','messages?select=id,room,uid,nick,mon,lv,body,km,sec,at&order=id.desc&limit=80'+(q?'&room=eq.'+q:'')):Promise.resolve(DEMO.filter(m=>!q||m.room===q).slice().reverse());
+const chMe=()=>CH.url?cs.uid:'me', when=t=>{ const m=(Date.now()-new Date(t))/6e4|0; return m<1?'방금':m<60?m+'분 전':m<1440?(m/60|0)+'시간 전':(m/1440|0)+'일 전'; };
+const chFail=e=>toast(e.message==='too fast'?'조금 천천히 보내 주세요':'보내지 못했어요. 잠시 뒤 다시 해 주세요');
+const chNote=()=>CH.url?'':'<p class="panel note">체험용 화면이에요. 예시 대화이고, 쓴 글은 다른 사람에게 보내지지 않아요.</p>';
+const roomName=id=>id==='seoul'?'서울 전체':(c=>c?c.area.replace(' 일대',''):id)(C.find(x=>x.id===id));
+function chStop(){ clearInterval(ch.h); ch.room=null; }
+async function chat(){
+  chStop(); show('chat'); const at=ch.n=(ch.n||0)+1, order=[...C].sort((a,b)=>!!S.mons[b.id]-!!S.mons[a.id]||no(a)-no(b));
+  const draw=L=>{ const last=id=>{ const m=L.find(m=>m.room===id&&!cs.block.includes(m.uid)); return m?`${esc(m.nick)}: ${m.km?`${(+m.km).toFixed(2)}km 완주 기록`:esc(m.body)}`:'첫 이야기를 남겨 보세요'; };
+    $('#chat').innerHTML=`<h1>채팅</h1><p class="mut">같은 길을 달리는 사람들과 이야기해요.</p>${chNote()}
+    <button class="rm all" data-room="seoul"><img class="px sc" alt="" src="scene/S016.webp"><span><b>서울 전체</b><span>${last('seoul')}</span></span></button>
+    <h2>코스방</h2>${order.map(c=>`<button class="rm" data-room="${c.id}">${mimg(c,S.mons[c.id],S.mons[c.id]?0:1)}<span><b>${esc(roomName(c.id))}</b><span>${last(c.id)}</span></span><span class="num">${c.km}km</span></button>`).join('')}
+    ${cs.block.length?`<button class="lnk mid" id="unb">차단 ${cs.block.length}명 모두 풀기</button>`:''}`;
+    if($('#unb')) $('#unb').onclick=()=>{ cs.block=[]; csave(); chat(); }; };
+  draw([]); try{ const L=await chGet(); if(at===ch.n&&!ch.room&&!$('#chat').classList.contains('hide')) draw(L); }catch(e){ toast('채팅 서버에 연결하지 못했어요'); }
+}
+function room(id){
+  chStop(); ch.n=(ch.n||0)+1; ch.room=id; ch.sig=''; ch.open=null; const c=C.find(x=>x.id===id);
+  $('#chat').innerHTML=`<div class="chr"><div class="row"><button class="back" data-go="chat" aria-label="채팅 목록으로">‹</button><h1 class="sp">${esc(roomName(id))}</h1>${c?`<button class="lnk" data-c="${id}">코스 보기</button>`:''}</div>${chNote()}
+  <div class="feed" id="feed2" role="log" aria-label="대화"><p class="mut mid">불러오는 중</p></div><div id="comp"></div></div>`;
+  show('chat'); composer(); pull(true); ch.h=setInterval(()=>{ if(!document.hidden) pull(); },5000); // shortcut: 5초마다 다시 읽기, 동시 접속이 수백 명이 되면 실시간 연결로 바꾸기
+}
+async function pull(first){
+  const id=ch.room; if($('#chat').classList.contains('hide')) return chStop();
+  try{ const L=(await chGet(id)).reverse(); if(ch.room===id){ ch.list=L; feed(first); } }catch(e){ if(first&&ch.room===id) $('#feed2').innerHTML='<p class="mut mid">대화를 불러오지 못했어요. 잠시 뒤 다시 시도할게요.</p>'; }
+}
+function feed(force){
+  const f=$('#feed2'), L=ch.list.filter(m=>!cs.block.includes(m.uid)), sig=L.map(m=>m.id).join()+ch.open; if(!f||(!force&&sig===ch.sig)) return; ch.sig=sig;
+  const end=force||f.scrollHeight-f.scrollTop-f.clientHeight<80, me=chMe();
+  f.innerHTML=L.length?L.map((m,i)=>{ const mine=m.uid===me, c=C.find(x=>x.id===m.mon), same=i&&L[i-1].uid===m.uid&&!L[i-1].km, st=m.lv>=12?3:m.lv>=5?2:1, rc=m.km&&C.find(x=>x.id===m.room)||c;
+    return `<div class="ms${mine?' me':''}${same?' same':''}">${mine?'':`<span class="av">${c&&!same?`<img class="px" alt="" src="${sprite(c,st,{})}">`:''}</span>`}<div>${same?'':`<p class="who2">${mine?'':`<b>${esc(m.nick)}</b> `}${c&&m.lv?`${esc(c.mon)} Lv.${+m.lv} · `:''}${when(m.at)}</p>`}
+    <button class="bub${m.km?' rec':''}" data-m="${+m.id}" aria-expanded="${ch.open===m.id}">${m.km?`${rc?`<img class="px sc" alt="" src="${scene(rc)}"><img class="px mo" alt="" src="${sprite(c||rc,st,{})}">`:''}<span><b>${(+m.km).toFixed(2)}km 완주</b><span>${fmtT(+m.sec)} · ${fmtP(+m.sec,m.km*1000)}</span></span>`:esc(m.body)}</button>
+    ${ch.open===m.id?`<div class="act">${mine?'<button data-act="del">삭제</button>':'<button data-act="rep">신고</button><button data-act="blk">이 사람 차단</button>'}</div>`:''}</div></div>`; }).join(''):'<p class="mut mid">아직 대화가 없어요. 첫 인사를 남겨 보세요.</p>';
+  if(end) f.scrollTop=f.scrollHeight;
+  f.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ ch.open=ch.open===+b.dataset.m?null:+b.dataset.m; const y=f.scrollTop; feed(); f.scrollTop=y; });
+  f.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{ const m=ch.list.find(x=>x.id===ch.open); if(!m) return; const k=b.dataset.act; b.disabled=true;
+    try{ if(k==='blk'){ cs.block.push(m.uid); csave(); toast(`${m.nick} 님의 글을 숨겼어요`); }
+      else if(k==='del'){ if(CH.url) await chApi('DELETE','messages?id=eq.'+m.id); else DEMO.splice(DEMO.indexOf(m),1); ch.list=ch.list.filter(x=>x!==m); }
+      else { if(CH.url) await chApi('POST','reports',{msg:m.id}).catch(e=>{ if(e.code!=='23505') throw e; }); ch.list=ch.list.filter(x=>x!==m); toast('신고했어요. 3명이 신고하면 모두에게 숨겨져요'); }
+      ch.open=null; feed(); }catch(e){ b.disabled=false; chFail(e); } });
+}
+function composer(){
+  const el=$('#comp');
+  if(!cs.nick){ el.innerHTML=`<form class="cmp"><label class="vh" for="nk">별명</label><input id="nk" maxlength="12" autocomplete="off" placeholder="별명 (2~12자)"><button class="btn s">정하기</button></form><p class="mut">전화번호나 집 위치처럼 나를 알 수 있는 정보는 쓰지 마세요.</p>`;
+    el.querySelector('form').onsubmit=e=>{ e.preventDefault(); const v=$('#nk').value.trim(); if(v.length<2) return toast('별명을 2자 이상 써 주세요'); cs.nick=v; csave(); composer(); $('#tx').focus(); }; return; }
+  el.innerHTML=`<div id="pk"></div><form class="cmp"><button type="button" class="btn g s" id="rec">기록</button><label class="vh" for="tx">메시지</label><input id="tx" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="메시지"><button class="btn s">보내기</button></form>`;
+  el.querySelector('form').onsubmit=async e=>{ e.preventDefault(); const i=$('#tx'), v=i.value.trim(); if(!v) return; i.value=''; if(!await send({body:v})&&!i.value) i.value=v; };
+  $('#rec').onclick=()=>{ const p=$('#pk'); if(p.innerHTML){ p.innerHTML=''; return; } const L=S.runs.filter(r=>r.complete&&r.mode==='seoul'&&(ch.room==='seoul'||r.course===ch.room)).slice(0,3);
+    p.innerHTML=L.length?`<div class="panel">${L.map((r,i)=>`<button class="lnk" data-r="${i}">${esc(roomName(r.course))} ${(r.dist/1000).toFixed(2)}km · ${fmtT(r.dur)}</button>`).join('')}</div>`:'<p class="panel mut">코스를 실제로 완주하면 기록을 공유할 수 있어요.</p>';
+    p.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ const r=L[b.dataset.r]; p.innerHTML=''; send({body:'',km:+(r.dist/1000).toFixed(2),sec:r.dur,mon:r.course}); }); };
+}
+async function send(x){
+  const k=x.mon||S.partner, m=S.mons[k], row={room:ch.room,nick:cs.nick,...(m?{mon:k,lv:levelOf(m.exp)}:{}),...x};
+  try{ if(CH.url) await chApi('POST','messages',row); else DEMO.push({...row,id:Date.now(),uid:'me',at:new Date().toISOString()}); await pull(true); return true; }catch(e){ chFail(e); return false; }
+}
+
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-go],[data-c],[data-back],[data-start],[data-gpx],[data-mon],[data-free]'); if(!t) return;
-  if(t.dataset.go){ if(watchHere!=null){ navigator.geolocation.clearWatch(watchHere); watchHere=null; } ({home:()=>{home();show('home');},courses,dex,log,bag})[t.dataset.go](); }
+  const t=e.target.closest('[data-go],[data-c],[data-back],[data-start],[data-gpx],[data-mon],[data-free],[data-room]'); if(!t) return;
+  if(t.dataset.go){ if(watchHere!=null){ navigator.geolocation.clearWatch(watchHere); watchHere=null; } ({home:()=>{home();show('home');},courses,dex,log,bag,chat})[t.dataset.go](); }
+  else if(t.dataset.room) room(t.dataset.room);
   else if(t.dataset.mon) mon(t.dataset.mon);
   else if(t.dataset.free) freeRun();
   else if(t.dataset.c) course(t.dataset.c);
@@ -550,5 +626,5 @@ window.addEventListener('beforeunload',e=>{ if((R&&!R.done)||(F&&!F.done)){ e.pr
 
 window.__runmon={get run(){return R;}, sprite:(id,st,eq)=>sprite(C.find(c=>c.id===id),st,eq), capture:id=>capture(C.find(c=>c.id===id),{exp:0,comp:1}), wear:loadWear, ids:()=>C.map(c=>c.id)};
 const J=u=>fetch(u+V).then(r=>r.ok?r.json():[]).catch(()=>[]);
-Promise.all([fetch('courses.json'+V).then(r=>r.json()), J('routefirst.json'), J('gridpix.json'), fetch('art.json'+V).then(r=>r.ok?r.json():null).catch(()=>null), pic('mon.png'+V), pic('gear.png'+V)]).then(async ([d,rf,gp,ar,at,gi])=>{ ART=ar; ATLAS=at; GEARIMG=gi; await Promise.all(Object.keys(S.equip).filter(k=>S.equip[k].body).map(loadWear));  rf.forEach(x=>x.rf=true); gp.forEach(x=>{x.rf=true;x.gp=true;}); C=gp.concat(d,rf); award({dist:0,date:today(),mode:'seoul'}); save(); home(); }).catch(()=>{ $('#home').innerHTML='<h1>런몬 필드 테스트</h1><p>코스 데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'; });
+Promise.all([fetch('courses.json'+V).then(r=>r.json()), J('routefirst.json'), J('gridpix.json'), fetch('art.json'+V).then(r=>r.ok?r.json():null).catch(()=>null), pic('mon.png'+V), pic('gear.png'+V), fetch('chat.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>CH)]).then(async ([d,rf,gp,ar,at,gi,cc])=>{ CH=cc; ART=ar; ATLAS=at; GEARIMG=gi; await Promise.all(Object.keys(S.equip).filter(k=>S.equip[k].body).map(loadWear));  rf.forEach(x=>x.rf=true); gp.forEach(x=>{x.rf=true;x.gp=true;}); C=gp.concat(d,rf); award({dist:0,date:today(),mode:'seoul'}); save(); home(); }).catch(()=>{ $('#home').innerHTML='<h1>런몬 필드 테스트</h1><p>코스 데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 }
