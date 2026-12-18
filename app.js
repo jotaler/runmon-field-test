@@ -249,7 +249,7 @@ function freeRun(){
   show('run'); wake(); say('자유 달리기를 시작해요');
   $('#vo').onclick=e=>{ S.voiceOff=!S.voiceOff; save(); e.target.textContent=S.voiceOff?'음성 켜기':'음성 끄기'; };
   $('#stop').onclick=()=>freeEnd();
-  if(navigator.geolocation) F.watch=navigator.geolocation.watchPosition(p=>freePos([p.coords.latitude,p.coords.longitude],p.coords.accuracy,Date.now()), e=>{ $('#gps').textContent=e.code===1?'위치 권한 꺼짐':'GPS 찾는 중'; if(e.code===1) toast(geoErr(e)); }, {enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  if(navigator.geolocation) F.watch=navigator.geolocation.watchPosition(p=>freePos([p.coords.latitude,p.coords.longitude],p.coords.accuracy,p.timestamp||Date.now()), e=>{ $('#gps').textContent=e.code===1?'위치 권한 꺼짐':'GPS 찾는 중'; if(e.code===1) toast(geoErr(e)); }, {enableHighAccuracy:true,maximumAge:0,timeout:30000});
   else toast('이 브라우저는 위치를 쓸 수 없어요');
   F.tick=setInterval(()=>{ if(F&&F.t0) $('#sT').textContent=fmtT((Date.now()-F.t0)/1000); },500);
 }
@@ -353,7 +353,7 @@ async function start(mode){
   <div class="prog"><i id="pg" style="width:0"></i></div><p class="mut" id="pgt">체크포인트 0/${g.cps.length} · 완주하려면 ${Math.ceil(g.cps.length*R.need)}개 이상 지나고 출발점으로 돌아오세요</p>
   <p class="mut" id="msn"></p>
   <div class="bar"><button class="btn g" id="vo">${S.voiceOff?'음성 켜기':'음성 끄기'}</button><button class="btn r" id="stop">그만 달리기</button></div>
-  <p class="mut">화면이 꺼지면 위치 기록이 멈출 수 있어요. 달리는 동안 화면을 켜 두세요.</p>`;
+  <p class="mut">${window.__RUNMON_APP?'화면을 꺼도 알림창에 \'런몬 달리는 중\'이 떠 있는 동안 계속 기록돼요.':'화면이 꺼지면 위치 기록이 멈출 수 있어요. 달리는 동안 화면을 켜 두세요.'}</p>`;
   show('run');
   const m=drawMap('mapR', path, true, mode==='sim'||mode==='seoul'?c:(path.length===c.path.length?c:null));
   if(m){ R.me=L.circleMarker(path[0],{radius:7,color:'#07050F',weight:3,fillColor:'#FACC15',fillOpacity:1}).addTo(m); R.trail=L.polyline([], {color:'#4ADE80',weight:4}).addTo(m); R.cpL=g.cps.map(p=>L.circleMarker(unproj(path[0])(p.xy),{radius:4,color:'#B6AED8',weight:1,fillOpacity:.5}).addTo(m)); R.map=m; }
@@ -361,7 +361,7 @@ async function start(mode){
   $('#vo').onclick=e=>{ S.voiceOff=!S.voiceOff; save(); e.target.textContent=S.voiceOff?'음성 켜기':'음성 끄기'; };
   wake();
   if(mode==='sim') simRun(+$('#spd').value);
-  else if(navigator.geolocation){ R.watch=navigator.geolocation.watchPosition(p=>onPos([p.coords.latitude,p.coords.longitude],p.coords.accuracy,Date.now()), e=>{ $('#gps').textContent=e.code===1?'위치 권한 꺼짐':'GPS 찾는 중'; if(e.code===1) toast(geoErr(e)); }, {enableHighAccuracy:true,maximumAge:0,timeout:30000}); }
+  else if(navigator.geolocation){ R.watch=navigator.geolocation.watchPosition(p=>onPos([p.coords.latitude,p.coords.longitude],p.coords.accuracy,p.timestamp||Date.now()), e=>{ $('#gps').textContent=e.code===1?'위치 권한 꺼짐':'GPS 찾는 중'; if(e.code===1) toast(geoErr(e)); }, {enableHighAccuracy:true,maximumAge:0,timeout:30000}); }
   R.tick=setInterval(()=>{ if(R&&R.t0) $('#sT').textContent=fmtT((now()-R.t0)/1000); },500);
   say(mode==='sim'?'가상 달리기를 시작해요':'달리기를 시작해요. 출발점을 지나면 기록이 시작돼요');
 }
