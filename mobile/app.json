@@ -51,6 +51,12 @@
           "isAndroidForegroundServiceEnabled": true
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "74986a5b-afd6-4a85-aa81-0d26bbc800a0"
+      }
+    },
+    "owner": "jotaler"
   }
 }
